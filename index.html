@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordoer 1.1 - Ultimate Word Puzzle</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-color: #10b981;
+            --accent-hover: #059669;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --tile-bg: #334155;
+            --shuffle-bg: rgba(16, 185, 129, 0.1);
+            --alert-color: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+            color: var(--accent-color);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .timer-highlight {
+            color: var(--alert-color);
+            background-color: rgba(239, 68, 68, 0.1);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .meta-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent-color);
+        }
+
+        .hint-section {
+            background-color: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--accent-color);
+        }
+
+        .hint-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            text-align: left;
+        }
+
+        .hint-text {
+            font-size: 1.1rem;
+            font-weight: 500;
+            text-align: left;
+            line-height: 1.4;
+        }
+
+        .scrambled-section {
+            background-color: var(--shuffle-bg);
+            border: 1px dashed var(--accent-color);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            letter-spacing: 6px;
+            color: var(--accent-color);
+            text-transform: uppercase;
+        }
+
+        .word-display {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .letter-tile {
+            width: 40px;
+            height: 40px;
+            background-color: var(--tile-bg);
+            border: 2px solid #475569;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .letter-tile.filled {
+            border-color: var(--accent-color);
+            background-color: rgba(16, 185, 129, 0.05);
+        }
+
+        .input-section {
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            border: 2px solid #475569;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-color);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            background-color: var(--accent-color);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .message {
+            margin-top: 15px;
+            font-weight: 600;
+            min-height: 24px;
+        }
+
+        .success { color: #10b981; }
+        .error { color: #ef4444; }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>Wordoer 1.1</h1>
+        <div class="score-board">
+            <span id="level-display">Level: 1</span>
+            <span id="timer-display" class="timer-highlight">Time: 30s</span>
+            <span id="score-display">Score: 0</span>
+        </div>
+
+        <div class="meta-info">
+            <span id="category-display">Category: -</span>
+            <span id="progress-display">Word: 1/15</span>
+        </div>
+
+        <div class="hint-section">
+            <div class="hint-title">Clue / Hint</div>
+            <div class="hint-text" id="hint-text">Loading hint...</div>
+        </div>
+
+        <div class="scrambled-section" id="scrambled-letters">-----</div>
+
+        <div class="word-display" id="word-tiles"></div>
+
+        <div class="input-section">
+            <input type="text" id="user-input" placeholder="Type your guess" autocomplete="off">
+        </div>
+
+        <button id="submit-btn">SUBMIT</button>
+        
+        <div class="message" id="message-display"></div>
+    </div>
+
+    <script>
+        // 300+ Words Ultimate Integrated Database (Finance, Sports, Fun, Lifestyle)
+        const masterDatabase = [
+            // FINANCE (75)
+            { word: "BOND", category: "Finance", hint: "A fixed income instrument representing a loan made by an investor." },
+            { word: "BANK", category: "Finance", hint: "A financial institution licensed to receive deposits and make loans." },
+            { word: "CASH", category: "Finance", hint: "Money in coins or notes, as distinct from a bank credit or check." },
+            { word: "DEBT", category: "Finance", hint: "Something, typically money, that is owed or due to someone else." },
+            { word: "FUND", category: "Finance", hint: "A pool of money set aside for a specific professional purpose." },
+            { word: "LOAN", category: "Finance", hint: "A thing that is borrowed, especially a sum of money expected to be paid back." },
+            { word: "RISK", category: "Finance", hint: "The possibility of financial loss or structural business failure." },
+            { word: "ASSET", category: "Finance", hint: "A resource with economic value that an individual or corporation owns." },
+            { word: "AUDIT", category: "Finance", hint: "An official inspection of an individual's or organization's accounts." },
+            { word: "EQUITY", category: "Finance", hint: "The value of shares issued by a business company or ownership." },
+            { word: "PROFIT", category: "Finance", hint: "The financial benefit realized when revenue exceeds expenses." },
+            { word: "STOCK", category: "Finance", hint: "Shares of ownership in a company traded on markets like DSE." },
+            { word: "TAXES", category: "Finance", hint: "Compulsory financial charges imposed by a governmental organization." },
+            { word: "YIELD", category: "Finance", hint: "The earnings generated and realized on an investment over time." },
+            { word: "BUDGET", category: "Finance", hint: "An estimate of income and expenditure for a set period of time." },
+            { word: "CREDIT", category: "Finance", hint: "The ability of a customer to obtain goods or services before payment." },
+            { word: "LIQUID", category: "Finance", hint: "Cash or assets that can be quickly converted into cash assets." },
+            { word: "MARGIN", category: "Finance", hint: "The difference between the seller's cost and selling retail price." },
+            { word: "MARKET", category: "Finance", hint: "A domain or regular arena where traders gather for business purchase." },
+            { word: "STRIKE", category: "Finance", hint: "The fixed price at which an option contract holder can buy or sell." },
+            { word: "CAPITAL", category: "Finance", hint: "Wealth in the form of money or other assets owned by an organization." },
+            { word: "DIVIDEND", category: "Finance", hint: "A sum of money paid regularly by a corporate company to its shareholders." },
+            { word: "REVENUE", category: "Finance", hint: "The total amount of money brought in by a company's operations." },
+            { word: "FINANCE", category: "Finance", hint: "The management of large amounts of money, especially by governments." },
+            { word: "ECONOMY", category: "Finance", hint: "The wealth and resources of a country or region regarding consumption." },
+            { word: "OPTIONS", category: "Finance", hint: "Financial derivatives that give buyers the right to trade assets." },
+            { word: "TRADING", category: "Finance", hint: "The action or activity of buying and selling financial goods." },
+            { word: "VENTURE", category: "Finance", hint: "A risky or daring journey or a new commercial business enterprise." },
+            { word: "HOLDING", category: "Finance", hint: "Stocks or property owned by a legal entity or investment partnership." },
+            { word: "CURRENCY", category: "Finance", hint: "A system of money in common use especially within a nation." },
+            { word: "INTEREST", category: "Finance", hint: "Money paid regularly at a particular rate for the use of money lent." },
+            { word: "LEVERAGE", category: "Finance", hint: "The use of borrowed capital for an investment, expecting higher returns." },
+            { word: "PORTFOLIO", category: "Finance", hint: "A collection of financial investments like stocks, bonds, and cash." },
+            { word: "INFLATION", category: "Finance", hint: "A general increase in retail prices and fall in purchasing value." },
+            { word: "LIABILITY", category: "Finance", hint: "The state of being responsible for something, especially a debt." },
+            { word: "PRINCIPAL", category: "Finance", hint: "The original sum of money lent or invested on an interest agreement." },
+            { word: "MORTGAGE", category: "Finance", hint: "A legal agreement by which a bank lends money for secured property." },
+            { word: "ANNUITY", category: "Finance", hint: "A fixed sum of money paid to someone each year, typically for life." },
+            { word: "VOLATILITY", category: "Finance", hint: "Liability to change rapidly and unpredictably, especially for worse." },
+            { word: "DERIVATIVE", category: "Finance", hint: "An arrangement or financial instrument whose value comes from an underlying asset." },
+            { word: "LIQUIDATION", category: "Finance", hint: "The process of bringing a business to an end and distributing assets." },
+            { word: "INVESTMENT", category: "Finance", hint: "The action or process of investing money for profit or material result." },
+            { word: "BANKRUPTCY", category: "Finance", hint: "The legal state of a person or organization that cannot repay debts." },
+            { word: "BROKERAGE", category: "Finance", hint: "A company that charges a fee or commission for executing trade orders." },
+            { word: "DEPRECIATION", category: "Finance", hint: "A reduction in the value of an asset with the passage of time." },
+            { word: "BEAR", category: "Finance", hint: "An investor who expects prices to fall in the financial market." },
+            { word: "BULL", category: "Finance", hint: "An investor who buys shares anticipating their value will go up." },
+            { word: "SWAP", category: "Finance", hint: "A derivative contract through which two parties exchange financial flows." },
+            { word: "CUSTODY", category: "Finance", hint: "The protective care or financial safekeeping of valuable securities." },
+            { word: "LEDGER", category: "Finance", hint: "A book or collection of financial accounts of a particular business." },
+            { word: "ESCROW", category: "Finance", hint: "A bond, money, or piece of property kept in the custody of a third party." },
+            { word: "FOREX", category: "Finance", hint: "The marketplace where global currencies are traded continuously." },
+            { word: "SQUARE", category: "Finance", hint: "Leading pharmaceutical stock heavily traded on the local index." },
+            { word: "OLYMPIC", category: "Finance", hint: "Top-tier FMCG company known for consumer biscuits on the DSE." },
+            { word: "LAFARGE", category: "Finance", hint: "Major cement manufacturing corporate stock traded in Bangladesh." },
+            { word: "SPREAD", category: "Finance", hint: "The difference between the bid and ask price of a security." },
+            { word: "REBATE", category: "Finance", hint: "A partial refund to someone who has paid too much money for tax or rent." },
+            { word: "VALUATION", category: "Finance", hint: "An estimation of something's worth, especially by a professional expert." },
+            { word: "SOLVENCY", category: "Finance", hint: "The possession of assets excess of liabilities; ability to pay debts." },
+            { word: "AMORTIZE", category: "Finance", hint: "Gradually write off the initial cost of an asset over a period." },
+            { word: "DEFAULT", category: "Finance", hint: "Failure to fulfill an obligation, especially to repay a loan." },
+            { word: "ARBITRAGE", category: "Finance", hint: "Simultaneous purchase and sale of an asset to profit from price differences." },
+            { word: "RECOVERY", category: "Finance", hint: "The process of regaining possession or control of financial resources." },
+            { word: "TURNOVER", category: "Finance", hint: "The amount of money taken by a business in a particular period." },
+            { word: "PREMIUM", category: "Finance", hint: "An amount to be paid for an insurance contract or option markup." },
+            { word: "DISCOUNT", category: "Finance", hint: "A deduction from the usual cost of something or face value of note." },
+            { word: "HEDGE", category: "Finance", hint: "An investment position intended to offset potential losses or risks." },
+            { word: "SAVINGS", category: "Finance", hint: "The money one has saved, especially through a commercial bank." },
+            { word: "EARNINGS", category: "Finance", hint: "The net profits of a company, or money obtained in return for labor." },
+            { word: "RESERVE", category: "Finance", hint: "Funds kept available by a bank, company, or government for emergency." },
+            { word: "PAYMENT", category: "Finance", hint: "The action of paying or being paid, or the amount paid." },
+            { word: "CHARGES", category: "Finance", hint: "The financial price demanded for something or an administrative fee." },
+            { word: "DEFICIT", category: "Finance", hint: "The amount by which something, especially money, is too small." },
+            { word: "SURPLUS", category: "Finance", hint: "An amount of something left over when requirements have been met." },
+            { word: "BOOM", category: "Finance", hint: "A period of great prosperity and rapid economic growth." },
+
+            // SPORTS (75)
+            { word: "GOLF", category: "Sports", hint: "A game played on a large open course with clubs and a small ball." },
+            { word: "BALL", category: "Sports", hint: "A solid or hollow spherical object used in various games." },
+            { word: "GOAL", category: "Sports", hint: "A pair of posts linked by a crossbar where the ball must go to score." },
+            { word: "TEAM", category: "Sports", hint: "A group of players forming one side in a competitive game or contest." },
+            { word: "CLUB", category: "Sports", hint: "An association dedicated to a particular sport or athletic activity." },
+            { word: "RACE", category: "Sports", hint: "A competition between runners, horses, vehicles, etc., to see which is fastest." },
+            { word: "SURF", category: "Sports", hint: "The activity of riding towards the shore on a special wooden board." },
+            { word: "SWIM", category: "Sports", hint: "Propel oneself through water using the limbs or bodily motion." },
+            { word: "CHESS", category: "Sports", hint: "A strategic board game for two players with 16 pieces each." },
+            { word: "COACH", category: "Sports", hint: "An instructor or trainer in sport, directing technical plays." },
+            { word: "MATCH", category: "Sports", hint: "A contest in which people or teams compete against each other." },
+            { word: "PITCH", category: "Sports", hint: "An area of ground marked out for a game, especially football or cricket." },
+            { word: "RUGBY", category: "Sports", hint: "A team game played with an oval ball that may be kicked or carried." },
+            { word: "COURT", category: "Sports", hint: "A quadrangular area on which ball games such as tennis are played." },
+            { word: "SCORE", category: "Sports", hint: "The number of points, goals, or runs achieved by a team or individual." },
+            { word: "BOXING", category: "Sports", hint: "The sport or practice of fighting with the fists, wearing gloves." },
+            { word: "CRICKET", category: "Sports", hint: "A bat-and-ball game played on a field between two teams of eleven." },
+            { word: "CYCLING", category: "Sports", hint: "The sport or activity of riding a bicycle over distances." },
+            { word: "RUNNING", category: "Sports", hint: "The action or movement of a runner in a race tracking duration." },
+            { word: "STADIUM", category: "Sports", hint: "A sports arena with tiers of seats for spectators built around a field." },
+            { word: "TENNIS", category: "Sports", hint: "A game in which two or four players strike a ball with rackets over a net." },
+            { word: "UMPIRE", category: "Sports", hint: "An official who watches a game or match closely to enforce rules." },
+            { word: "ATHLETE", category: "Sports", hint: "A person who is proficient in sports and other forms of physical exercise." },
+            { word: "BOWLING", category: "Sports", hint: "A game in which a heavy ball is rolled down a wooden lane to knock down pins." },
+            { word: "CURLING", category: "Sports", hint: "A game played on ice where heavy stones are slid towards a target area." },
+            { word: "FITNESS", category: "Sports", hint: "The condition of being physically fit and healthy for competition." },
+            { word: "FOOTBALL", category: "Sports", hint: "A team game involving kicking a ball to score, highly popular globally." },
+            { word: "RECOIL", category: "Sports", hint: "The backward movement of a gun when it is discharged in shooting sports." },
+            { word: "SKATING", category: "Sports", hint: "The sport or pastime of gliding on ice skates or roller skates." },
+            { word: "SURFING", category: "Sports", hint: "The sport or pastime of riding a wave on a special flat board." },
+            { word: "BASEBALL", category: "Sports", hint: "A ball game played with a bat and ball between two teams of nine." },
+            { word: "MARATHON", category: "Sports", hint: "A long-distance running race, strictly with an official distance." },
+            { word: "OLYMPICS", category: "Sports", hint: "A leading international sporting event featuring summer and winter sports." },
+            { word: "SHOTGUN", category: "Sports", hint: "A smoothbore gun used in clay pigeon target shooting events." },
+            { word: "WRESTLER", category: "Sports", hint: "A person who takes part in the sport of physical grappling." },
+            { word: "BADMINTON", category: "Sports", hint: "A game with rackets in which a shuttlecock is played over a net." },
+            { word: "CHAMPION", category: "Sports", hint: "A person or team that has defeated all rivals in a competition." },
+            { word: "TRAINING", category: "Sports", hint: "The action of undertaking a course of exercise and preparation for sport." },
+            { word: "BILLIARDS", category: "Sports", hint: "A game played on a cloth-covered table with a cue and balls." },
+            { word: "GYMNAST", category: "Sports", hint: "A person trained in exercises displaying physical agility and coordination." },
+            { word: "HIGHJUMP", category: "Sports", hint: "An athletic track event consisting of jumping over a high horizontal bar." },
+            { word: "SWIMMING", category: "Sports", hint: "The sport or activity of propelling oneself through water using limbs." },
+            { word: "TRIATHLON", category: "Sports", hint: "An athletic contest comprising swimming, cycling, and running." },
+            { word: "VOLLEYBALL", category: "Sports", hint: "A team sport where a ball is hit by hand over a high central net." },
+            { word: "OFFSIDE", category: "Sports", hint: "An illegal positioning position ahead of the ball in football or rugby." },
+            { word: "REFEREE", category: "Sports", hint: "An official who watches a football match closely to ensure fair rules." },
+            { word: "DEFENDER", category: "Sports", hint: "A player whose task is to protect their own goal and block attackers." },
+            { word: "FORWARD", category: "Sports", hint: "An attacking player positioned near the front of the opposition line." },
+            { word: "KICKOFF", category: "Sports", hint: "The start or resumption of a match or game from the center circle." },
+            { word: "STRIKER", category: "Sports", hint: "An attacking player in football whose main role is to score goals." },
+            { word: "WICKET", category: "Sports", hint: "A set of three upright stumps with two bails resting on top in cricket." },
+            { word: "BATSMAN", category: "Sports", hint: "A cricket player who protects the wicket and hits the ball." },
+            { word: "BOWLER", category: "Sports", hint: "A cricket player who delivers the ball to the opposing batsman." },
+            { word: "INNINGS", category: "Sports", hint: "A division of a cricket match during which one side has a turn to bat." },
+            { word: "PLAYOFF", category: "Sports", hint: "An extra match or game played to decide a winner after a tie." },
+            { word: "TROPHY", category: "Sports", hint: "A cup or other decorative object awarded as a prize for a victory." },
+            { word: "MEDAL", category: "Sports", hint: "A metal disc awarded as a prize in a sporting event like the Olympics." },
+            { word: "RESERVE", category: "Sports", hint: "An extra player available as a substitute during a live match." },
+            { word: "CAPTAIN", category: "Sports", hint: "The chosen leader of a team or athletic squad during competitive games." },
+            { word: "MANAGER", category: "Sports", hint: "A person responsible for controlling or administering a sports team." },
+            { word: "SPECTATOR", category: "Sports", hint: "A person who watches a sports event, match, or stadium competition." },
+            { word: "STRETCH", category: "Sports", hint: "Straighten or extend one's body or limbs before a heavy workout." },
+            { word: "WARMUP", category: "Sports", hint: "A period of preparation or gentle exercise before a physical sport." },
+            { word: "WORKOUT", category: "Sports", hint: "A session of vigorous physical exercise or training routine." },
+            { word: "AMATEUR", category: "Sports", hint: "A person who engages in a pursuit, especially a sport, on an unpaid basis." },
+            { word: "ATHLETICS", category: "Sports", hint: "The sport of competing in track and field events, running and jumping." },
+            { word: "FOUL", category: "Sports", hint: "An unfair play or positioning that breaks the explicit rules of a sport." },
+            { word: "PENALTY", category: "Sports", hint: "A punishment imposed for breaking a rule or a direct spot kick." },
+            { word: "FREEKICK", category: "Sports", hint: "An unhindered kick taken from a specific spot after a direct foul." },
+            { word: "CORNER", category: "Sports", hint: "A kick taken from the edge corner angle of the field after out lines." },
+            { word: "HANDBALL", category: "Sports", hint: "An illegal touching of the ball with the hand or arm in football." },
+            { word: "DRIBBLE", category: "Sports", hint: "Take a ball forward past opponents with short bouncing taps or kicks." },
+            { word: "PASSING", category: "Sports", hint: "The act of moving a ball or object to another teammate intentionally." },
+            { word: "SHOOTING", category: "Sports", hint: "The act of firing a projectile or launching a ball towards a target." },
+            { word: "DEFENSE", category: "Sports", hint: "The action of defending from or resisting an opposition attack." },
+
+            // FUN (75)
+            { word: "JOKE", category: "Fun", hint: "A thing that someone says to cause amusement or laughter." },
+            { word: "GAME", category: "Fun", hint: "An activity or sport that people play for amusement or challenge." },
+            { word: "MEME", category: "Fun", hint: "A humorous image, video, piece of text, etc., that is copied and spread rapidly." },
+            { word: "PLAY", category: "Fun", hint: "Engage in activity for enjoyment and recreation rather than work." },
+            { word: "TOYS", category: "Fun", hint: "An object, often a small model, for children to play with." },
+            { word: "COMIC", category: "Fun", hint: "A magazine or book containing sequential art sequences and text." },
+            { word: "DANCE", category: "Fun", hint: "Move rhythmically to music, typically following a set sequence of steps." },
+            { word: "HUMOR", category: "Fun", hint: "The quality of being amusing or comic, especially as expressed in literature." },
+            { word: "MAGIC", category: "Fun", hint: "The power of apparently influencing events by using mysterious or supernatural forces." },
+            { word: "PARTY", category: "Fun", hint: "A social gathering of invited guests, typically involving eating and drinking." },
+            { word: "PRANK", category: "Fun", hint: "A practical joke or a mischievous act intended to cause amusement." },
+            { word: "SMILE", category: "Fun", hint: "Form one's features into an amused expression, showing corners of mouth." },
+            { word: "TRICK", category: "Fun", hint: "A cunning or ingenious act or scheme intended to deceive or outwit." },
+            { word: "AMUSE", category: "Fun", hint: "Provide interesting and enjoyable occupation for someone; entertain." },
+            { word: "BANTER", category: "Fun", hint: "The playful and friendly exchange of teasing remarks among friends." },
+            { word: "CARDS", category: "Fun", hint: "Small rectangular pieces of stiff paper used for playing strategic games." },
+            { word: "CIRCUS", category: "Fun", hint: "A traveling company of acrobats, clowns, and trained animals performing." },
+            { word: "CLOWN", category: "Fun", hint: "A comic entertainer, especially one in a circus, wearing a traditional costume." },
+            { word: "COMEDY", category: "Fun", hint: "Professional entertainment consisting of jokes and satirical sketches." },
+            { word: "GIGGLE", category: "Fun", hint: "Laugh lightly and repeatedly in a silly, amused, or nervous way." },
+            { word: "LAUGH", category: "Fun", hint: "Make spontaneous sounds and movements of the face and body expressing amusement." },
+            { word: "PUZZLE", category: "Fun", hint: "A game, toy, or problem designed to test ingenuity or knowledge." },
+            { word: "RIDDLE", category: "Fun", hint: "A question or statement intentionally phrased so as to require ingenuity." },
+            { word: "CARTOON", category: "Fun", hint: "A motion picture using animation techniques to photograph drawings." },
+            { word: "FESTIVAL", category: "Fun", hint: "A day or period of celebration, typically for religious or cultural reasons." },
+            { word: "GAMING", category: "Fun", hint: "The activity or practice of playing gambling games or electronic video games." },
+            { word: "HOLIDAY", category: "Fun", hint: "A day of festivity or recreation when no work is officially done." },
+            { word: "LAUGHTER", category: "Fun", hint: "The action or sound of laughing, expressing true joy or amusement." },
+            { word: "CAROUSEL", category: "Fun", hint: "A merry-go-round at an amusement park or fairground setting." },
+            { word: "CHARADES", category: "Fun", hint: "A game in which players try to guess a word or phrase from actions." },
+            { word: "FIREWORK", category: "Fun", hint: "A device containing chemicals that burns or explodes to produce colored lights." },
+            { word: "AMUSEMENT", category: "Fun", hint: "The state or experience of finding something funny or entertaining." },
+            { word: "RECREATION", category: "Fun", hint: "Activity done for enjoyment when one is not working or professional." },
+            { word: "CHILLING", category: "Fun", hint: "Relaxing or spending time in an informal and casual environment." },
+            { word: "JOYRIDE", category: "Fun", hint: "A fast and wild ride in a stolen vehicle, or just a fun trip for pleasure." },
+            { word: "KARAOKE", category: "Fun", hint: "An entertainment where an amateur singer sings along with recorded music." },
+            { word: "SCAVENGER", category: "Fun", hint: "A strategic search game where participants must collect listed items." },
+            { word: "TREASURE", category: "Fun", hint: "A quantity of precious metals, gems, or a valuable hidden objective." },
+            { word: "ADVENTURE", category: "Fun", hint: "An unusual and exciting or daring experience or continuous journey." },
+            { word: "CAMPFIRE", category: "Fun", hint: "An open-air fire in a campsite that provides warmth and socialization." },
+            { word: "CARNIVAL", category: "Fun", hint: "A public festival, typically involving music, dancing, and masquerade." },
+            { word: "COSPLAY", category: "Fun", hint: "The practice of dressing up as a character from a movie, book, or video game." },
+            { word: "DOMINOES", category: "Fun", hint: "A game played with rectangular tiles marked with dots on faces." },
+            { word: "HALLOWEEN", category: "Fun", hint: "The night of October 31, celebrated by children dressing up in scary costumes." },
+            { word: "ILLUSION", category: "Fun", hint: "An instance of a wrong or misinterpreted perception of a sensory experience." },
+            { word: "JUGGLING", category: "Fun", hint: "Continuously tossing into the air and catching a number of objects." },
+            { word: "LIMERICK", category: "Fun", hint: "A humorous five-line poem with a strict rhyme scheme of AABBA." },
+            { word: "MONOPOLY", category: "Fun", hint: "A famous strategic board game about buying property and financial trading." },
+            { word: "NONSENSE", category: "Fun", hint: "Spoken or written words that have no meaning or are completely absurd." },
+            { word: "PUPPETRY", category: "Fun", hint: "The production or performance of plays featuring special string puppets." },
+            { word: "ROLLER", category: "Fun", hint: "Part of a massive thrill coaster ride seen at an amusement theme park." },
+            { word: "SATIRE", category: "Fun", hint: "The use of humor, irony, exaggeration, or ridicule to expose stupidity." },
+            { word: "SLAPSTICK", category: "Fun", hint: "Comedy based on clumsiness, humerous mishaps, and mild physical violence." },
+            { word: "TOMFOOLERY", category: "Fun", hint: "Foolish or silly behavior or playful tricks done among friends." },
+            { word: "WITTY", category: "Fun", hint: "Showing or characterized by quick and inventive verbal humor." },
+            { word: "ZEST", category: "Fun", hint: "Great enthusiasm, energy, or an enjoyable quality that brings excitement." },
+            { word: "CHEER", category: "Fun", hint: "Shout for joy or in praise or encouragement of something." },
+            { word: "FROLIC", category: "Fun", hint: "Play and move about cheerfully, excitedly, or energetically." },
+            { word: "GLEE", category: "Fun", hint: "Great delight or happiness, often caused by another's mistake." },
+            { word: "HAPPY", category: "Fun", hint: "Feeling or showing pleasure or contentment in a joyful life event." },
+            { word: "JOLLY", category: "Fun", hint: "Happy and cheerful in disposition or social gathering state." },
+            { word: "MERRY", category: "Fun", hint: "Cheerful and lively in spirit, especially during festive seasons." },
+            { word: "QUIRK", category: "Fun", hint: "A peculiar behavioral habit or an unexpected turn of aspects." },
+            { word: "SPOOF", category: "Fun", hint: "A humorous imitation of something, typically a film or a book; a parody." },
+            { word: "YAY", category: "Fun", hint: "An exclamation expressing absolute triumph, approval, or pleasure." },
+            { word: "BINGO", category: "Fun", hint: "A game in which players mark off numbers on cards as they are drawn randomly." },
+            { word: "BOUNCE", category: "Fun", hint: "Move quickly up and down or away from a surface after striking it." },
+            { word: "BUBBLES", category: "Fun", hint: "Globules of gas in a liquid, or thin films of soapy water filled with air." },
+            { word: "CELEBRATE", category: "Fun", hint: "Acknowledge a significant happy day or event with a social gathering." },
+            { word: "CLAPPING", category: "Fun", hint: "Striking the palms of the hands together repeatedly to show approval." },
+            { word: "CONFETTI", category: "Fun", hint: "Small pieces of colored paper thrown during festive celebrations." },
+            { word: "CROWD", category: "Fun", hint: "A large number of people gathered together in a disorganized way." },
+            { word: "ENJOY", category: "Fun", hint: "Take absolute delight or pleasure in an activity, experience, or food item." },
+            { word: "EXCITE", category: "Fun", hint: "Cause strong feelings of enthusiasm and eagerness in someone." },
+            { word: "FANFARE", category: "Fun", hint: "A short ceremonial tune played on brass instruments to introduce someone." },
+
+            // LIFESTYLE (76)
+            { word: "HOME", category: "Lifestyle", hint: "The place where one lives permanently, especially as a member of a family." },
+            { word: "CAFE", category: "Lifestyle", hint: "A small restaurant selling shoes, beverages, and light meals." },
+            { word: "DIET", category: "Lifestyle", hint: "The kinds of food that a person, animal, or community habitually eats." },
+            { word: "FOOD", category: "Lifestyle", hint: "Any nutritious substance that people eat or drink to maintain life." },
+            { word: "HAIR", category: "Lifestyle", hint: "Any of the fine thread-like strands that grow from the skin of mammals." },
+            { word: "PETS", category: "Lifestyle", hint: "A domestic or tamed animal kept for companionship or pleasure." },
+            { word: "SHOP", category: "Lifestyle", hint: "A building or room where goods or services are sold to the public." },
+            { word: "WORK", category: "Lifestyle", hint: "Activity involving mental or physical effort done to achieve a purpose." },
+            { word: "CLOCK", category: "Lifestyle", hint: "A mechanical or electrical device for measuring and showing time." },
+            { word: "DRESS", category: "Lifestyle", hint: "A one-piece garment for a woman or girl that covers the body." },
+            { word: "HABIT", category: "Lifestyle", hint: "A settled or regular tendency or practice, especially one that is hard to give up." },
+            { word: "HOTEL", category: "Lifestyle", hint: "An establishment providing accommodation, meals, and other services." },
+            { word: "HOUSE", category: "Lifestyle", hint: "A building for human habitation, especially one that is lived in by a family." },
+            { word: "JEANS", category: "Lifestyle", hint: "Trousers made of denim or another durable cotton fabric, popular for casual wear." },
+            { word: "SALON", category: "Lifestyle", hint: "An establishment where a hairdresser, beautician, or stylist conducts business." },
+            { word: "SHOES", category: "Lifestyle", hint: "A covering for the foot, typically made of leather, having a sturdy sole." },
+            { word: "SLEEP", category: "Lifestyle", hint: "A naturally recurring state of mind and body characterized by altered consciousness." },
+            { word: "TRAIN", category: "Lifestyle", hint: "A series of connected railway carriages or wagons moved by a locomotive engine." },
+            { word: "TREND", category: "Lifestyle", hint: "A general direction in which something is developing or changing in fashion." },
+            { word: "WATCH", category: "Lifestyle", hint: "A small timepiece worn typically on a strap on one's wrist." },
+            { word: "BEAUTY", category: "Lifestyle", hint: "A combination of qualities, such as shape or color, that pleases the aesthetic senses." },
+            { word: "COFFEE", category: "Lifestyle", hint: "A hot drink made from the roasted and ground seeds of a tropical shrub." },
+            { word: "DESIGN", category: "Lifestyle", hint: "A plan or drawing produced to show the look and function of a garment." },
+            { word: "DINING", category: "Lifestyle", hint: "The activity of eating a meal, typically the main meal of the day in a restaurant." },
+            { word: "FAMILY", category: "Lifestyle", hint: "A group of one or more parents and their children living together as a unit." },
+            { word: "FASHION", category: "Lifestyle", hint: "A popular trend in dress, cosmetics, behavior, or lifestyle choices." },
+            { word: "HEALTH", category: "Lifestyle", hint: "The state of being free from illness or injury; mental and physical wellness." },
+            { word: "KITCHEN", category: "Lifestyle", hint: "A room or area where food is prepared and cooked using professional appliances." },
+            { word: "LUXURY", category: "Lifestyle", hint: "The state of great comfort and extravagant living, typically involving expense." },
+            { word: "ROUTINE", category: "Lifestyle", hint: "A sequence of actions regularly followed; a fixed professional pattern." },
+            { word: "TRAVEL", category: "Lifestyle", hint: "Make a journey, typically of some length or visiting various nations." },
+            { word: "VINTAGE", category: "Lifestyle", hint: "Denoting something of high-quality from the past, possessing classic grain focus." },
+            { word: "CLOTHING", category: "Lifestyle", hint: "Clothes collectively; items worn to cover the human body appropriately." },
+            { word: "EXERCISE", category: "Lifestyle", hint: "Activity requiring physical effort, carried out to sustain health and fitness." },
+            { word: "GARDENING", category: "Lifestyle", hint: "The activity of tending and cultivating a garden, planting flowers." },
+            { word: "GOURMET", category: "Lifestyle", hint: "Having or showing a connoisseur's taste in high quality food and wines." },
+            { word: "MINDFUL", category: "Lifestyle", hint: "Conscious or aware of something, or deep spiritual mental presence." },
+            { word: "SHOPPING", category: "Lifestyle", hint: "The activity of buying goods from shops, tracking seasonal retail sales." },
+            { word: "VACATION", category: "Lifestyle", hint: "An extended period of recreation, especially one spent away from home." },
+            { word: "WELLNESS", category: "Lifestyle", hint: "The state of being in good health, especially as an actively pursued goal." },
+            { word: "APARTMENT", category: "Lifestyle", hint: "A suite of rooms forming one residence, typically in a building block." },
+            { word: "COSMETICS", category: "Lifestyle", hint: "Substances applied to the body to improve its appearance or beauty." },
+            { word: "FRAGRANCE", category: "Lifestyle", hint: "A pleasant, sweet smell, or a perfume tracking premium designer brands." },
+            { word: "DECORATION", category: "Lifestyle", hint: "The process of making something look more attractive by putting things on it." },
+            { word: "BACKPACK", category: "Lifestyle", hint: "A bag with shoulder straps that allow it to be carried on one's back." },
+            { word: "BALCONY", category: "Lifestyle", hint: "A platform projecting from the wall of a building, enclosed with a railing." },
+            { word: "BEDROOM", category: "Lifestyle", hint: "A room for sleeping in, containing a bed and private personal storage." },
+            { word: "BOUTIQUE", category: "Lifestyle", hint: "A small shop selling fashionable clothes, accessories, or designer items." },
+            { word: "BRUNCH", category: "Lifestyle", hint: "A late morning meal eaten instead of breakfast and lunch combined." },
+            { word: "CHEF", category: "Lifestyle", hint: "A professional cook, typically the chief cook in a premium restaurant kitchen." },
+            { word: "CUISINE", category: "Lifestyle", hint: "A style or method of cooking, especially as characteristic of a country." },
+            { word: "DESSERT", category: "Lifestyle", hint: "The sweet course eaten at the end of a formal dining meal." },
+            { word: "FABRIC", category: "Lifestyle", hint: "Cloth or other material produced by weaving or knitting cotton fibers." },
+            { word: "FURNITURE", category: "Lifestyle", hint: "Large movable objects such as tables and chairs used to make a house liveable." },
+            { word: "GUEST", category: "Lifestyle", hint: "A person who is invited to visit someone's home or attend an event." },
+            { word: "JOURNAL", category: "Lifestyle", hint: "A newspaper or magazine that deals with a particular subject or daily logs." },
+            { word: "LEISURE", category: "Lifestyle", hint: "Time when one is not working or occupied; free time for recreation." },
+            { word: "MAKEUP", category: "Lifestyle", hint: "Cosmetics such as lipstick or powder applied to the face to alter look." },
+            { word: "MEAL", category: "Lifestyle", hint: "Any of the regular occasions in a day when a reasonably large amount of food is eaten." },
+            { word: "MIRROR", category: "Lifestyle", hint: "A surface of glass coated with a metal amalgam, reflecting clear images." },
+            { word: "ORGANIC", category: "Lifestyle", hint: "Produced or involving production without the use of chemical fertilizers." },
+            { word: "PASSPORT", category: "Lifestyle", hint: "An official travel document issued by a government certifying identity." },
+            { word: "PERFUME", category: "Lifestyle", hint: "A fragrant liquid typically made from essential oils, used to impart scent." },
+            { word: "RESORT", category: "Lifestyle", hint: "A place that is a popular destination for vacations and recreation." },
+            { word: "SNEAKERS", category: "Lifestyle", hint: "Soft shoes with a rubber sole worn for sports or casual everyday wear." },
+            { word: "SUITCASE", category: "Lifestyle", hint: "A case with a handle and a lid for carrying clothes and items when traveling." },
+            { word: "WARDROBE", category: "Lifestyle", hint: "A large, tall cupboard or a person's entire collection of clothes." },
+            { word: "YOGA", category: "Lifestyle", hint: "A Hindu spiritual and ascetic discipline, including breath control and posture." },
+            { word: "CLEANING", category: "Lifestyle", hint: "The activity of removing dirt or organizing elements within a household." },
+            { word: "COOKING", category: "Lifestyle", hint: "The practice or skill of preparing food by combining and heating ingredients." },
+            { word: "GROCERY", category: "Lifestyle", hint: "Items of food in a grocery store or supermarket tracking daily supplies." },
+            { word: "LAUNDRY", category: "Lifestyle", hint: "Clothes and linens that need to be washed or that have newly been washed." },
+            { word: "MORNING", category: "Lifestyle", hint: "The period of time between midnight and noon, especially sunrise to noon." },
+            { word: "NIGHTLIFE", category: "Lifestyle", hint: "Social activities and entertainment available at night in a major city." },
+            { word: "RELAX", category: "Lifestyle", hint: "Make or become less tense or anxious, releasing professional stress." },
+            { word: "WEEKEND", category: "Lifestyle", hint: "Saturday and Sunday, regarded as a time for leisure and relaxation." }
+        ];
+
+        let gamePlaylist = [];
+        let currentLevel = 1;
+        let currentIndexInLevel = 0; // Word 1 out of 15
+        let score = 0;
+        let targetWord = "";
+        let timeLeft = 30;
+        let timerInterval = null;
+        
+        // Permanent global usage memory tracker to block duplicates entirely across resets
+        let masterUsedWordsHistory = new Set();
+
+        const hintElement = document.getElementById("hint-text");
+        const scrambledElement = document.getElementById("scrambled-letters");
+        const tilesContainer = document.getElementById("word-tiles");
+        const userInput = document.getElementById("user-input");
+        const submitBtn = document.getElementById("submit-btn");
+        const messageDisplay = document.getElementById("message-display");
+        const levelDisplay = document.getElementById("level-display");
+        const scoreDisplay = document.getElementById("score-display");
+        const timerDisplay = document.getElementById("timer-display");
+        const categoryDisplay = document.getElementById("category-display");
+        const progressDisplay = document.getElementById("progress-display");
+
+        // Fisher-Yates and history tracking mapping core logic
+        function prepareDynamicLevelPlaylist() {
+            // Filter out already used words across any previous round or levels
+            let availablePool = masterDatabase.filter(item => !masterUsedWordsHistory.has(item.word));
+            
+            // Fallback safety jodi shob word kokhono user shesh kore fele
+            if (availablePool.length < 15) {
+                masterUsedWordsHistory.clear();
+                availablePool = [...masterDatabase];
+            }
+
+            // Shuffle the available pool
+            let shuffledPool = availablePool.sort(() => Math.random() - 0.5);
+            
+            // Pick exactly 15 words for the current level
+            gamePlaylist = shuffledPool.slice(0, 15);
+            currentIndexInLevel = 0;
+        }
+
+        function generateShuffleWord(word) {
+            let letters = word.split("");
+            let loops = 0;
+            while (letters.join("") === word && loops < 20) {
+                letters.sort(() => Math.random() - 0.5);
+                loops++;
+            }
+            return letters.join(" ");
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 30;
+            timerDisplay.innerText = `Time: ${timeLeft}s`;
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.innerText = `Time: ${timeLeft}s`;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleGameTimeoutState();
+                }
+            }, 1000);
+        }
+
+        function handleGameTimeoutState() {
+            userInput.disabled = true;
+            submitBtn.disabled = true;
+            
+            messageDisplay.innerText = `🚨 GAME OVER! Time's Up. Word was: ${targetWord}`;
+            messageDisplay.className = "message error";
+
+            setTimeout(() => {
+                triggerPlayAgainView();
+            }, 2500);
+        }
+
+        function triggerPlayAgainView() {
+            hintElement.innerText = "Game ended! Would you like to try a fresh round with brand new unique words?";
+            scrambledElement.style.display = "none";
+            timerDisplay.style.display = "none";
+            tilesContainer.innerHTML = "⏳";
+            userInput.style.display = "none";
+            
+            submitBtn.disabled = false;
+            submitBtn.innerText = "PLAY AGAIN";
+            submitBtn.onclick = () => {
+                scrambledElement.style.display = "block";
+                timerDisplay.style.display = "block";
+                userInput.style.display = "block";
+                
+                // Keep history, just generate a fresh 15 block array
+                currentLevel = 1;
+                prepareDynamicLevelPlaylist();
+                initGame();
+            };
+        }
+
+        function initGame() {
+            userInput.disabled = false;
+            submitBtn.disabled = false;
+            messageDisplay.innerText = "";
+            userInput.value = "";
+            submitBtn.innerText = "SUBMIT";
+            submitBtn.onclick = checkAnswer; 
+
+            // Check if level block completed (15 words done)
+            if (currentIndexInLevel >= gamePlaylist.length) {
+                clearInterval(timerInterval);
+                currentLevel++;
+                messageDisplay.innerText = `🎉 Level Completed! Loading Level ${currentLevel}...`;
+                messageDisplay.className = "message success";
+                
+                userInput.disabled = true;
+                submitBtn.disabled = true;
+
+                setTimeout(() => {
+                    prepareDynamicLevelPlaylist();
+                    initGame();
+                }, 2000);
+                return;
+            }
+
+            let currentItem = gamePlaylist[currentIndexInLevel];
+            targetWord = currentItem.word;
+            
+            // Add to permanent avoidance sheet memory tracking
+            masterUsedWordsHistory.add(targetWord);
+
+            hintElement.innerText = currentItem.hint;
+            categoryDisplay.innerText = `Category: ${currentItem.category}`;
+            scrambledElement.innerText = generateShuffleWord(targetWord);
+            
+            userInput.maxLength = targetWord.length;
+            levelDisplay.innerText = `Level: ${currentLevel}`;
+            progressDisplay.innerText = `Word: ${currentIndexInLevel + 1}/15`;
+            scoreDisplay.innerText = `Score: ${score}`;
+
+            tilesContainer.innerHTML = "";
+            for (let i = 0; i < targetWord.length; i++) {
+                const tile = document.createElement("div");
+                tile.classList.add("letter-tile");
+                tile.setAttribute("id", `tile-${i}`);
+                tilesContainer.appendChild(tile);
+            }
+
+            startTimer();
+            userInput.focus();
+        }
+
+        userInput.addEventListener("input", (e) => {
+            let val = e.target.value.toUpperCase().replace(/[^A-Z]/g, '');
+            e.target.value = val;
+
+            for (let i = 0; i < targetWord.length; i++) {
+                const tile = document.getElementById(`tile-${i}`);
+                if (tile) {
+                    if (val[i]) {
+                        tile.innerText = val[i];
+                        tile.classList.add("filled");
+                    } else {
+                        tile.innerText = "";
+                        tile.classList.remove("filled");
+                    }
+                }
+            }
+        });
+
+        function checkAnswer() {
+            const guess = userInput.value.trim().toUpperCase();
+
+            if (guess.length < targetWord.length) {
+                messageDisplay.innerText = "Please fill all the letters!";
+                messageDisplay.className = "message error";
+                return;
+            }
+
+            if (guess === targetWord) {
+                clearInterval(timerInterval);
+                score += 10;
+                messageDisplay.innerText = "Correct Answer! Next word coming up...";
+                messageDisplay.className = "message success";
+                currentIndexInLevel++;
+                
+                userInput.disabled = true;
+                submitBtn.disabled = true;
+
+                setTimeout(() => {
+                    initGame();
+                }, 1200);
+            } else {
+                messageDisplay.innerText = "Wrong answer! Try again.";
+                messageDisplay.className = "message error";
+                userInput.value = "";
+                document.querySelectorAll(".letter-tile").forEach(tile => {
+                    tile.innerText = "";
+                    tile.classList.remove("filled");
+                });
+                userInput.focus();
+            }
+        }
+
+        userInput.onkeydown = (e) => {
+            if (e.key === "Enter" && submitBtn.innerText === "SUBMIT") {
+                checkAnswer();
+            }
+        };
+
+        // Execution Launcher Core
+        prepareDynamicLevelPlaylist();
+        initGame();
+    </script>
+</body>
+</html>
